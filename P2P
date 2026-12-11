@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=6bd6fe7b-608c-4321-8ebb-2f504225bc2d
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShareShelf | Peer-to-Peer Book Rental & Equipment Exchange</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom CSS crafted for smooth transitions, clean cards, and accessible controls */
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .view-section {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .view-section.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #059669;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.45);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+    <!-- Toast Notification Banner (Replaces browser alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('home')">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center shadow-md shadow-emerald-700/20">
+                        <i class="fa-solid fa-book-open-reader text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="font-display font-bold text-xl tracking-tight text-slate-900">Share<span class="text-emerald-700">Shelf</span></span>
+                        <span class="hidden sm:inline-block ml-1.5 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">P2P Exchange</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden lg:flex items-center space-x-1">
+                    <button onclick="navigateTo('home')" data-nav="home" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-emerald-700 bg-emerald-50 transition">Home</button>
+                    <button onclick="navigateTo('browse')" data-nav="browse" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">Browse & Rent</button>
+                    <button onclick="navigateTo('list-item')" data-nav="list-item" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">List an Item</button>
+                    <button onclick="navigateTo('about')" data-nav="about" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">About Us</button>
+                    <button onclick="navigateTo('contact')" data-nav="contact" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">Contact</button>
+                </nav>
+
+                <!-- Auth / Profile Controls -->
+                <div class="hidden lg:flex items-center gap-3">
+                    <button id="user-badge" onclick="navigateTo('login')" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm hover:bg-emerald-100 transition" title="View Profile & Rentals">
+                        <div class="w-6 h-6 rounded-full bg-emerald-700 text-white flex items-center justify-center text-xs font-bold" id="user-avatar">U</div>
+                        <span class="font-semibold text-emerald-900 max-w-[130px] truncate" id="user-display-name">Member</span>
+                    </button>
+                    <button id="auth-nav-btn" onclick="navigateTo('login')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shadow-sm flex items-center gap-2">
+                        <i class="fa-regular fa-user"></i>
+                        <span>Login / Sign Up</span>
+                    </button>
+                    <button id="logout-nav-btn" onclick="handleLogout()" class="hidden px-3 py-2 rounded-xl text-sm font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 transition" title="Sign Out">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+
+                <!-- Mobile Hamburger Button -->
+                <div class="flex items-center lg:hidden">
+                    <button onclick="toggleMobileMenu()" class="p-2.5 rounded-xl text-slate-600 hover:bg-slate-100 focus:outline-none" aria-label="Toggle Menu">
+                        <i class="fa-solid fa-bars text-xl" id="mobile-menu-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Navigation -->
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-slate-200 px-4 pt-2 pb-4 space-y-1.5 shadow-lg">
+            <button onclick="navigateTo('home'); toggleMobileMenu()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Home</button>
+            <button onclick="navigateTo('browse'); toggleMobileMenu()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Browse & Rent</button>
+            <button onclick="navigateTo('list-item'); toggleMobileMenu()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">List an Item</button>
+            <button onclick="navigateTo('about'); toggleMobileMenu()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">About Us</button>
+            <button onclick="navigateTo('contact'); toggleMobileMenu()" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700">Contact</button>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <span id="mobile-user-label" class="text-xs font-medium text-slate-500">Guest Session</span>
+                <button id="mobile-auth-btn" onclick="navigateTo('login'); toggleMobileMenu()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-700 text-white">Login / Profile</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow">
+
+        <!-- ========================================== -->
+        <!-- 1. HOME PAGE VIEW                          -->
+        <!-- ========================================== -->
+        <section id="view-home" class="view-section active">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white border-b border-emerald-800">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-7 space-y-5">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-800/80 border border-emerald-600/50 text-emerald-100 text-xs font-medium">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Peer-to-Peer Academic & Community Resource Sharing
+                            </div>
+                            <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+                                Rent Books & Equipment Directly From Peers Near You.
+                            </h1>
+                            <p class="text-emerald-100/90 text-base sm:text-lg max-w-2xl leading-relaxed">
+                                Save up to 85% compared to retail prices. Borrow engineering textbooks, scientific calculators, DSLR cameras, and lab kits from verified students—or list your own items to earn daily rental income.
+                            </p>
+                            <div class="flex flex-wrap gap-3 pt-2">
+                                <button onclick="navigateTo('browse')" class="px-6 py-3.5 rounded-xl bg-white text-emerald-900 font-semibold text-sm hover:bg-emerald-50 transition shadow-lg shadow-black/15 flex items-center gap-2">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    Browse & Rent Items
+                                </button>
+                                <button onclick="navigateTo('list-item')" class="px-6 py-3.5 rounded-xl bg-emerald-700/90 hover:bg-emerald-700 text-white border border-emerald-400/40 font-semibold text-sm transition flex items-center gap-2">
+                                    <i class="fa-solid fa-plus"></i>
+                                    List Your Book / Gear
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Live Backend Calculated Metrics Card -->
+                        <div class="lg:col-span-5">
+                            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-6 shadow-xl">
+                                <div class="flex items-center justify-between mb-4">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-200">Live Backend Database Stats</h3>
+                                    <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 flex items-center gap-1.5">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span> Cloud Synced
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="bg-black/25 rounded-xl p-4 border border-white/10">
+                                        <p class="text-xs text-emerald-200">Total Items Stored</p>
+                                        <p id="stat-total-items" class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">0</p>
+                                        <p class="text-[11px] text-emerald-300/80 mt-1">Books & Equipment</p>
+                                    </div>
+                                    <div class="bg-black/25 rounded-xl p-4 border border-white/10">
+                                        <p class="text-xs text-emerald-200">Active / Past Rentals</p>
+                                        <p id="stat-total-rentals" class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">0</p>
+                                        <p class="text-[11px] text-emerald-300/80 mt-1">Logged in Firestore</p>
+                                    </div>
+                                    <div class="col-span-2 bg-black/25 rounded-xl p-4 border border-white/10 flex items-center justify-between">
+                                        <div>
+                                            <p class="text-xs text-emerald-200">Total Catalog Value & Savings Pool</p>
+                                            <p id="stat-community-value" class="font-display text-2xl font-bold text-emerald-300 mt-0.5">₹0</p>
+                                            <p class="text-[11px] text-emerald-200/75 mt-0.5">Calculated dynamically from stored items</p>
+                                        </div>
+                                        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-300">
+                                            <i class="fa-solid fa-calculator text-xl"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- How It Works + Featured Listings -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
+                <!-- 3-Step Peer Exchange Strip -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 font-bold text-lg">1</div>
+                        <div>
+                            <h3 class="font-display font-bold text-slate-900">List Idle Books & Gear</h3>
+                            <p class="text-sm text-slate-600 mt-1 leading-relaxed">Store your textbooks, calculators, or studio equipment in our cloud catalog with custom daily rates.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 font-bold text-lg">2</div>
+                        <div>
+                            <h3 class="font-display font-bold text-slate-900">Calculate Rental & Savings</h3>
+                            <p class="text-sm text-slate-600 mt-1 leading-relaxed">Use our transparent calculator to compute rental duration fees, refundable deposits, and retail savings.</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 font-bold text-lg">3</div>
+                        <div>
+                            <h3 class="font-display font-bold text-slate-900">Zero Platform Fees</h3>
+                            <p class="text-sm text-slate-600 mt-1 leading-relaxed">100% peer-to-peer exchange. Book directly, track your rentals in your profile, and return when done.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Featured Listings Preview -->
+                <div>
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Fresh From The Community</span>
+                            <h2 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Featured Books & Equipment</h2>
+                        </div>
+                        <button onclick="navigateTo('browse')" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800">
+                            View Full Catalog & Calculator <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <div id="featured-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Populated dynamically from Firestore -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. BROWSE & RENT + CALCULATOR VIEW         -->
+        <!-- ========================================== -->
+        <section id="view-browse" class="view-section">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+                
+                <!-- Standalone Interactive Rental Cost & Savings Calculator -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-calculator text-emerald-400"></i>
+                            <h2 class="font-display font-bold text-base sm:text-lg">Interactive P2P Rental & Savings Calculator</h2>
+                        </div>
+                        <span class="text-xs text-slate-300">Select any stored item or test custom rates</span>
+                    </div>
+                    <div class="p-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <!-- Left Controls -->
+                        <div class="lg:col-span-7 space-y-5">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Choose Stored Listing</label>
+                                    <select id="calc-item-select" onchange="syncCalculatorFromSelect()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                        <option value="custom">-- Custom Rate Simulation --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Est. Retail Purchase Price (₹)</label>
+                                    <input type="number" id="calc-retail-price" value="2500" min="100" oninput="updateStandaloneCalculator()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Daily Rental Rate (₹ / day)</label>
+                                    <input type="number" id="calc-daily-rate" value="40" min="5" oninput="updateStandaloneCalculator()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Refundable Security Deposit (₹)</label>
+                                    <input type="number" id="calc-deposit" value="300" min="0" oninput="updateStandaloneCalculator()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+                                <div class="flex justify-between items-center mb-2">
+                                    <label for="calc-days-slider" class="text-sm font-semibold text-slate-700">Rental Duration</label>
+                                    <span class="px-3 py-1 rounded-lg bg-emerald-700 text-white text-sm font-bold"><span id="calc-days-label">14</span> Days</span>
+                                </div>
+                                <input type="range" id="calc-days-slider" min="1" max="60" value="14" oninput="updateStandaloneCalculator()" class="w-full">
+                                <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                                    <span>1 Day</span>
+                                    <span>15 Days</span>
+                                    <span>30 Days</span>
+                                    <span>60 Days</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Breakdown Summary -->
+                        <div class="lg:col-span-5 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-6 space-y-3.5">
+                            <h3 class="font-display font-bold text-slate-900 text-base border-b border-emerald-200/80 pb-2.5">Calculated Cost Breakdown</h3>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-600">Rental Fee (<span id="out-days">14</span> days × ₹<span id="out-rate">40</span>)</span>
+                                <span class="font-semibold text-slate-900" id="out-rental-fee">₹560</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-600">Refundable Security Deposit</span>
+                                <span class="font-semibold text-slate-900" id="out-deposit">₹300</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-600">Platform Commission Fee (P2P)</span>
+                                <span class="font-semibold text-emerald-700">₹0 (0%)</span>
+                            </div>
+                            <div class="border-t border-emerald-200 pt-3 flex justify-between items-baseline">
+                                <span class="font-bold text-slate-900">Grand Total Payable Now</span>
+                                <span class="font-display text-2xl font-extrabold text-emerald-800" id="out-grand-total">₹860</span>
+                            </div>
+                            <div class="bg-white rounded-xl p-3.5 border border-emerald-200 flex items-center justify-between">
+                                <div>
+                                    <p class="text-xs font-medium text-slate-500">Your Net Savings vs. Buying New</p>
+                                    <p class="font-display text-lg font-bold text-emerald-700" id="out-savings">₹1,940 Saved (78%)</p>
+                                </div>
+                                <i class="fa-solid fa-piggy-bank text-2xl text-emerald-600"></i>
+                            </div>
+                            <button id="calc-direct-rent-btn" onclick="rentFromStandaloneCalculator()" class="hidden w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition shadow-sm">
+                                Confirm Rental for Selected Item
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter & Search Controls -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="font-display text-2xl font-bold text-slate-900">All Peer-to-Peer Listings</h2>
+                        <p class="text-sm text-slate-500 mt-0.5">Click "Rent & Calculate" on any card to adjust days and confirm your booking.</p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <div class="relative">
+                            <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="catalog-search" oninput="renderCatalog()" placeholder="Search title, author, owner..." class="w-full sm:w-64 pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 shadow-sm">
+                        </div>
+
+                        <div class="inline-flex p-1 rounded-xl bg-slate-200/80 border border-slate-200 self-start">
+                            <button onclick="setCategoryFilter('All')" id="filter-all" class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">All</button>
+                            <button onclick="setCategoryFilter('Book')" id="filter-book" class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Books</button>
+                            <button onclick="setCategoryFilter('Equipment')" id="filter-equipment" class="filter-pill px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Equipment</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Full Catalog Grid -->
+                <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. LIST AN ITEM (BACKEND STORAGE) VIEW     -->
+        <!-- ========================================== -->
+        <section id="view-list-item" class="view-section">
+            <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-emerald-800 text-white px-6 sm:px-8 py-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-200">Peer Lender Portal</span>
+                        <h1 class="font-display text-2xl sm:text-3xl font-bold mt-1">List a Book or Equipment</h1>
+                        <p class="text-sm text-emerald-100/90 mt-1">Your listing is stored directly in our cloud database and becomes immediately available for peers to calculate and rent.</p>
+                    </div>
+
+                    <form id="list-item-form" onsubmit="handleAddItem(event)" class="p-6 sm:p-8 space-y-5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div class="sm:col-span-2">
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Item Title *</label>
+                                <input type="text" id="item-title" required placeholder="e.g., Data Structures & Algorithms in C++ / Casio fx-991EX" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Category *</label>
+                                <select id="item-category" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                    <option value="Book">Book / Textbook</option>
+                                    <option value="Equipment">Equipment / Lab Gear / Electronics</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Item Condition *</label>
+                                <select id="item-condition" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                    <option value="Like New">Like New</option>
+                                    <option value="Good">Good (Minor wear)</option>
+                                    <option value="Fair">Fair (Fully functional)</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Daily Rental Rate (₹) *</label>
+                                <input type="number" id="item-rate" required min="5" max="10000" value="35" oninput="previewListingEarnings()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Refundable Security Deposit (₹) *</label>
+                                <input type="number" id="item-deposit" required min="0" max="50000" value="250" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Est. Retail Purchase Price (₹) *</label>
+                                <input type="number" id="item-retail" required min="50" max="200000" value="1500" placeholder="Used to compute renter savings" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Owner Name *</label>
+                                <input type="text" id="item-owner" required placeholder="Your full name" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            </div>
+
+                            <div class="sm:col-span-2">
+                                <label class="block text-sm font-semibold text-slate-700 mb-1.5">Description & Pickup Location</label>
+                                <textarea id="item-description" rows="3" placeholder="Include edition, included accessories/cables, and campus or neighborhood pickup point..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Live Earnings Estimator Box -->
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Estimated Lender Earnings</p>
+                                <p class="text-sm text-emerald-700 mt-0.5">If rented for 15 days/month at <span id="preview-rate-val" class="font-bold">₹35</span>/day:</p>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <span id="preview-monthly-earnings" class="font-display text-2xl font-extrabold text-emerald-800">₹525</span>
+                                <span class="block text-[11px] text-emerald-600">0% platform fee deducted</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 flex items-center justify-end gap-3">
+                            <button type="button" onclick="navigateTo('browse')" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                            <button type="submit" id="submit-item-btn" class="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                Store Listing in Database
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. LOGIN / SIGN-UP & USER DASHBOARD VIEW   -->
+        <!-- ========================================== -->
+        <section id="view-login" class="view-section">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                
+                <!-- Logged Out: Login & Registration Card -->
+                <div id="auth-forms-container" class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="bg-slate-900 text-white p-6 text-center">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto mb-3 shadow-md">
+                            <i class="fa-solid fa-user-shield text-xl"></i>
+                        </div>
+                        <h1 class="font-display text-2xl font-bold">Member Portal</h1>
+                        <p class="text-xs text-slate-300 mt-1">Sign in to save your session, list items, and track rental totals</p>
+                    </div>
+
+                    <!-- Mode Tabs -->
+                    <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
+                        <button type="button" onclick="switchAuthTab('login')" id="tab-login" class="py-3 text-sm font-semibold text-emerald-700 border-b-2 border-emerald-700 bg-white">Sign In</button>
+                        <button type="button" onclick="switchAuthTab('signup')" id="tab-signup" class="py-3 text-sm font-semibold text-slate-500 hover:text-slate-800">Create Account</button>
+                    </div>
+
+                    <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-6 space-y-4">
+                        <div id="signup-name-group" class="hidden">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Full Name *</label>
+                            <input type="text" id="auth-name" placeholder="e.g., Shelly Sharma" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address *</label>
+                            <input type="email" id="auth-email" required placeholder="student@university.edu" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password *</label>
+                            <input type="password" id="auth-password" required minlength="4" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+
+                        <div id="signup-campus-group" class="hidden">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Department / Campus</label>
+                            <input type="text" id="auth-campus" placeholder="e.g., Computer Science Dept." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </div>
+
+                        <button type="submit" id="auth-submit-btn" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition shadow-sm">
+                            Sign In to ShareShelf
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Logged In: User Profile & Personal Activity Tracker -->
+                <div id="user-profile-container" class="hidden space-y-8">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-2xl bg-emerald-700 text-white flex items-center justify-center font-display text-2xl font-bold shadow-md" id="profile-big-avatar">S</div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h2 class="font-display text-2xl font-bold text-slate-900" id="profile-name">Member Name</h2>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Active Session</span>
+                                </div>
+                                <p class="text-sm text-slate-500" id="profile-email">email@example.com</p>
+                                <p class="text-xs text-slate-400 mt-0.5" id="profile-campus">Campus Verified</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="navigateTo('list-item')" class="px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition">
+                                + Add New Listing
+                            </button>
+                            <button onclick="handleLogout()" class="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 text-sm font-semibold hover:bg-rose-50 transition">
+                                Sign Out
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- User Personal Calculated Totals -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">My Listed Items</p>
+                            <p class="font-display text-3xl font-bold text-slate-900 mt-1" id="user-stat-listed">0</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">My Rental Bookings</p>
+                            <p class="font-display text-3xl font-bold text-emerald-700 mt-1" id="user-stat-rented">0</p>
+                        </div>
+                        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Rental Spend / Savings</p>
+                            <p class="font-display text-3xl font-bold text-slate-900 mt-1" id="user-stat-spend">₹0</p>
+                        </div>
+                    </div>
+
+                    <!-- User's Rental Transactions Log -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                            <h3 class="font-display font-bold text-slate-900">My Saved Rental Calculations & Bookings</h3>
+                            <span class="text-xs text-slate-500">Stored in Firebase Firestore</span>
+                        </div>
+                        <div id="user-rentals-list" class="divide-y divide-slate-100">
+                            <p class="p-6 text-sm text-slate-500 text-center">No rentals booked yet. Browse the catalog to rent a book or equipment!</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 5. ABOUT US & DEVELOPMENT TEAM VIEW        -->
+        <!-- ========================================== -->
+        <section id="view-about" class="view-section">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+                <!-- Mission Header -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-8 sm:p-10 shadow-sm">
+                    <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wider mb-3">Our Mission</span>
+                    <h1 class="font-display text-3xl sm:text-4xl font-extrabold text-slate-900">Empowering Students & Communities Through Peer-to-Peer Sharing</h1>
+                    <p class="text-slate-600 text-base sm:text-lg leading-relaxed mt-4 max-w-4xl">
+                        Every semester, students spend thousands of rupees on reference textbooks, scientific calculators, drafting tools, and lab electronics that sit unused once exams end. <strong>ShareShelf</strong> bridges the gap between owners and borrowers—creating a trusted, zero-commission peer-to-peer rental ecosystem that lowers educational costs and reduces waste.
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8 pt-8 border-t border-slate-100">
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+                                <i class="fa-solid fa-hand-holding-dollar"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-slate-900">Affordable Access</h3>
+                            <p class="text-sm text-slate-600 mt-1">Pay only for the days you need an item, backed by transparent deposit protection.</p>
+                        </div>
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+                                <i class="fa-solid fa-database"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-slate-900">Cloud-Backed Transparency</h3>
+                            <p class="text-sm text-slate-600 mt-1">Real-time inventory status, instant cost calculation, and persistent booking records.</p>
+                        </div>
+                        <div>
+                            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+                                <i class="fa-solid fa-recycle"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-slate-900">Circular Campus Economy</h3>
+                            <p class="text-sm text-slate-600 mt-1">Extend the lifecycle of academic books and technical gear across batches.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prominent Development Team Credits Section -->
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-8 sm:p-10 shadow-lg border border-slate-800">
+                    <div class="text-center max-w-2xl mx-auto mb-10">
+                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold uppercase tracking-wider mb-2">Creators & Contributors</span>
+                        <h2 class="font-display text-2xl sm:text-3xl font-extrabold">Website Developed by Shelly, Vipul Singh, and Riya</h2>
+                        <p class="text-slate-300 text-sm mt-2">Designed, structured, and engineered collaboratively with dedicated frontend and interactive logic responsibilities.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Shelly -->
+                        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 text-center hover:bg-white/15 transition">
+                            <div class="w-16 h-16 rounded-2xl bg-emerald-600 text-white font-display font-extrabold text-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">S</div>
+                            <h3 class="font-display text-xl font-bold text-white">Shelly</h3>
+                            <span class="inline-block mt-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-400/30">
+                                HTML Developed by Shelly
+                            </span>
+                            <p class="text-slate-300 text-sm mt-3 leading-relaxed">
+                                Architected the semantic HTML5 page structure, accessible forms, navigation hierarchy, and multi-view layout framework.
+                            </p>
+                        </div>
+
+                        <!-- Vipul Singh -->
+                        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 text-center hover:bg-white/15 transition">
+                            <div class="w-16 h-16 rounded-2xl bg-teal-600 text-white font-display font-extrabold text-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">V</div>
+                            <h3 class="font-display text-xl font-bold text-white">Vipul Singh</h3>
+                            <span class="inline-block mt-1.5 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold border border-teal-400/30">
+                                CSS Developed by Vipul Singh
+                            </span>
+                            <p class="text-slate-300 text-sm mt-3 leading-relaxed">
+                                Crafted the responsive styling, modern card aesthetics, custom range controls, color palette, and mobile-first layouts.
+                            </p>
+                        </div>
+
+                        <!-- Riya -->
+                        <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-6 text-center hover:bg-white/15 transition">
+                            <div class="w-16 h-16 rounded-2xl bg-amber-600 text-white font-display font-extrabold text-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">R</div>
+                            <h3 class="font-display text-xl font-bold text-white">Riya</h3>
+                            <span class="inline-block mt-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold border border-amber-400/30">
+                                JavaScript Developed by Riya
+                            </span>
+                            <p class="text-slate-300 text-sm mt-3 leading-relaxed">
+                                Engineered the interactive rental & savings calculator, authentication state, dynamic filtering, and cloud database integration.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 6. CONTACT INFO & INQUIRY STORAGE VIEW     -->
+        <!-- ========================================== -->
+        <section id="view-contact" class="view-section">
+            <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Contact Info & Direct Instagram Card -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-6">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Get In Touch</span>
+                                <h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Contact ShareShelf</h1>
+                                <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                                    Have questions about listing equipment, verifying a book rental, or collaborating with our team? Reach out directly or connect with us on Instagram.
+                                </p>
+                            </div>
+
+                            <!-- Featured Instagram Link Card -->
+                            <a href="https://www.instagram.com/sharma__shelly?knvt=MWoxYWJweWVjaTMwcg==" target="_blank" rel="noopener noreferrer" class="block group p-4 rounded-2xl bg-gradient-to-r from-pink-600 via-rose-600 to-amber-500 text-white shadow-md hover:shadow-lg transition">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-3.5">
+                                        <div class="w-11 h-11 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl">
+                                            <i class="fa-brands fa-instagram"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-xs font-semibold uppercase tracking-wider text-white/90">Official Instagram</p>
+                                            <p class="font-display font-bold text-base">@sharma__shelly</p>
+                                        </div>
+                                    </div>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-sm group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                                </div>
+                            </a>
+
+                            <div class="space-y-4 pt-2 border-t border-slate-100 text-sm">
+                                <div class="flex items-start gap-3">
+                                    <i class="fa-solid fa-location-dot text-emerald-700 mt-1"></i>
+                                    <div>
+                                        <p class="font-semibold text-slate-900">Campus Exchange Desk</p>
+                                        <p class="text-slate-500">Student Innovation Center & Library Hub</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start gap-3">
+                                    <i class="fa-solid fa-users text-emerald-700 mt-1"></i>
+                                    <div>
+                                        <p class="font-semibold text-slate-900">Project Team</p>
+                                        <p class="text-slate-500">Shelly (HTML), Vipul Singh (CSS), Riya (JavaScript)</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Backend-Connected Contact Form -->
+                    <div class="lg:col-span-7">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+                            <h2 class="font-display text-xl font-bold text-slate-900">Send Us a Message</h2>
+                            <p class="text-xs text-slate-500 mt-1">Your message is stored securely in our Firebase backend for team follow-up.</p>
+
+                            <form id="contact-form" onsubmit="handleContactSubmit(event)" class="mt-6 space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Your Name *</label>
+                                        <input type="text" id="contact-name" required placeholder="Enter your name" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address *</label>
+                                        <input type="email" id="contact-email" required placeholder="you@example.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Subject *</label>
+                                    <select id="contact-subject" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                                        <option value="General Inquiry">General Platform Inquiry</option>
+                                        <option value="Book Rental Support">Book Rental Support</option>
+                                        <option value="Equipment Listing Help">Equipment Listing Help</option>
+                                        <option value="Feedback for Team">Feedback for Shelly, Vipul & Riya</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Message *</label>
+                                    <textarea id="contact-message" rows="4" required placeholder="Write your message or feedback here..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+                                </div>
+
+                                <button type="submit" id="contact-submit-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                    Submit Inquiry to Backend
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Interactive Item Rental & Calculator Modal -->
+    <div id="rent-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            <div class="bg-emerald-800 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <span id="modal-item-category" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/20">Book</span>
+                    <h3 id="modal-item-title" class="font-display font-bold text-lg mt-1">Item Title</h3>
+                </div>
+                <button onclick="closeRentModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="flex items-center justify-between text-xs text-slate-500 bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200">
+                    <span>Owner: <strong id="modal-item-owner" class="text-slate-800">Owner</strong></span>
+                    <span>Condition: <strong id="modal-item-condition" class="text-emerald-700">Good</strong></span>
+                </div>
+
+                <!-- Days Selector -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-sm font-semibold text-slate-700">Select Rental Duration</label>
+                        <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold text-sm"><span id="modal-days-display">7</span> Days</span>
+                    </div>
+                    <input type="range" id="modal-days-slider" min="1" max="45" value="7" oninput="recalculateModal()" class="w-full">
+                </div>
+
+                <!-- Live Calculated Summary -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Rental Fee (₹<span id="modal-rate">0</span> × <span id="modal-days-text">7</span> days)</span>
+                        <span class="font-semibold text-slate-900" id="modal-rental-total">₹0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Refundable Security Deposit</span>
+                        <span class="font-semibold text-slate-900" id="modal-deposit-total">₹0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Platform Fee</span>
+                        <span class="font-semibold text-emerald-700">₹0 (Free P2P)</span>
+                    </div>
+                    <div class="border-t border-slate-200 pt-2.5 flex justify-between items-baseline">
+                        <span class="font-bold text-slate-900">Grand Total Due</span>
+                        <span class="font-display text-xl font-extrabold text-emerald-800" id="modal-grand-total">₹0</span>
+                    </div>
+                    <div class="pt-1 flex items-center justify-between text-xs text-emerald-700 font-medium">
+                        <span>Estimated Savings vs. Retail (₹<span id="modal-retail-ref">0</span>):</span>
+                        <span class="font-bold" id="modal-savings-badge">₹0 Saved</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Renter Name *</label>
+                    <input type="text" id="modal-renter-name" placeholder="Enter your name to log booking" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+
+                <div class="flex gap-3 pt-1">
+                    <button type="button" onclick="closeRentModal()" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50">Cancel</button>
+                    <button type="button" id="confirm-booking-btn" onclick="confirmRentalBooking()" class="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm shadow-sm transition">
+                        Confirm & Store Rental
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer with Team Credits & Instagram Link -->
+    <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-slate-800">
+                <div class="md:col-span-5 space-y-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center">
+                            <i class="fa-solid fa-book-open-reader"></i>
+                        </div>
+                        <span class="font-display font-bold text-xl text-white">Share<span class="text-emerald-400">Shelf</span></span>
+                    </div>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        A peer-to-peer book rental exchange and equipment sharing platform built for students and local communities.
+                    </p>
+                    <div class="pt-1">
+                        <a href="https://www.instagram.com/sharma__shelly?knvt=MWoxYWJweWVjaTMwcg==" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-pink-600 text-white text-xs font-semibold transition">
+                            <i class="fa-brands fa-instagram text-base"></i>
+                            Follow on Instagram (@sharma__shelly)
+                        </a>
+                    </div>
+                </div>
+
+                <div class="md:col-span-3 space-y-2.5">
+                    <h4 class="font-display font-bold text-white text-sm uppercase tracking-wider">Navigation</h4>
+                    <ul class="space-y-2 text-sm">
+                        <li><button onclick="navigateTo('home')" class="hover:text-emerald-400 transition">Home</button></li>
+                        <li><button onclick="navigateTo('browse')" class="hover:text-emerald-400 transition">Browse & Rent</button></li>
+                        <li><button onclick="navigateTo('list-item')" class="hover:text-emerald-400 transition">List an Item</button></li>
+                        <li><button onclick="navigateTo('about')" class="hover:text-emerald-400 transition">About Us</button></li>
+                        <li><button onclick="navigateTo('contact')" class="hover:text-emerald-400 transition">Contact Info</button></li>
+                    </ul>
+                </div>
+
+                <div class="md:col-span-4 space-y-2.5">
+                    <h4 class="font-display font-bold text-white text-sm uppercase tracking-wider">Development Credits</h4>
+                    <div class="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 space-y-1.5 text-xs">
+                        <p class="text-emerald-400 font-bold text-sm">Website Developed by Shelly, Vipul Singh, and Riya</p>
+                        <p class="text-slate-300"><span class="text-slate-400">• HTML Developed by:</span> <strong>Shelly</strong></p>
+                        <p class="text-slate-300"><span class="text-slate-400">• CSS Developed by:</span> <strong>Vipul Singh</strong></p>
+                        <p class="text-slate-300"><span class="text-slate-400">• JavaScript Developed by:</span> <strong>Riya</strong></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+                <p>© 2026 ShareShelf P2P Book & Equipment Exchange. Developed by Shelly, Vipul Singh & Riya.</p>
+                <a href="https://www.instagram.com/sharma__shelly?knvt=MWoxYWJweWVjaTMwcg==" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:underline">
+                    Instagram: @sharma__shelly
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Firebase Cloud Backend & Application Logic (JavaScript by Riya) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Environment Configuration
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'shareshelf-p2p-exchange';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db;
+        let currentFirebaseUser = null;
+        let currentMemberProfile = null; // Stores logged-in student/member session info
+        let authMode = 'login';
+
+        // In-memory state synced with Firestore
+        let itemsList = [];
+        let rentalsList = [];
+        let selectedCategory = 'All';
+        let activeModalItem = null;
+
+        // Seed starter items if the database is brand new so the catalog looks rich immediately
+        const STARTER_ITEMS = [
+            {
+                title: "Engineering Mathematics (B.S. Grewal) - 44th Ed.",
+                category: "Book",
+                condition: "Like New",
+                dailyRate: 25,
+                deposit: 200,
+                retailPrice: 950,
+                ownerName: "Shelly",
+                description: "Clean pages, zero markings. Ideal for Semester 1-4 exams. Pickup near Central Library.",
+                status: "Available",
+                createdAt: Date.now() - 300000
+            },
+            {
+                title: "Casio fx-991EX ClassWiz Scientific Calculator",
+                category: "Equipment",
+                condition: "Like New",
+                dailyRate: 30,
+                deposit: 350,
+                retailPrice: 1495,
+                ownerName: "Vipul Singh",
+                description: "Includes protective slide case and fresh battery. Approved for university engineering exams.",
+                status: "Available",
+                createdAt: Date.now() - 200000
+            },
+            {
+                title: "Canon EOS 1500D DSLR + 18-55mm Kit Lens",
+                category: "Equipment",
+                condition: "Good",
+                dailyRate: 250,
+                deposit: 2000,
+                retailPrice: 36000,
+                ownerName: "Riya",
+                description: "Comes with 32GB SD card, charger, and padded camera bag. Great for college fest & project shoots.",
+                status: "Available",
+                createdAt: Date.now() - 100000
+            },
+            {
+                title: "Introduction to Algorithms (CLRS) - 4th Edition",
+                category: "Book",
+                condition: "Good",
+                dailyRate: 40,
+                deposit: 400,
+                retailPrice: 2200,
+                ownerName: "Riya",
+                description: "Hardcover computer science reference book. Great for technical interview prep.",
+                status: "Available",
+                createdAt: Date.now() - 50000
+            },
+            {
+                title: "Concepts of Physics Vol. 1 & 2 (H.C. Verma)",
+                category: "Book",
+                condition: "Good",
+                dailyRate: 20,
+                deposit: 150,
+                retailPrice: 700,
+                ownerName: "Shelly",
+                description: "Both volumes as a set. Light pencil notes on solved examples. Perfect for first-year physics.",
+                status: "Available",
+                createdAt: Date.now() - 400000
+            },
+            {
+                title: "Higher Engineering Mathematics (B.V. Ramana)",
+                category: "Book",
+                condition: "Like New",
+                dailyRate: 22,
+                deposit: 180,
+                retailPrice: 875,
+                ownerName: "Vipul Singh",
+                description: "Barely used, no highlights. Covers calculus, ODEs, Laplace and Fourier transforms.",
+                status: "Available",
+                createdAt: Date.now() - 450000
+            },
+            {
+                title: "Let Us C (Yashavant Kanetkar) - 19th Edition",
+                category: "Book",
+                condition: "Good",
+                dailyRate: 15,
+                deposit: 100,
+                retailPrice: 450,
+                ownerName: "Riya",
+                description: "Beginner-friendly C programming book with exercises. Ideal for first-semester programming labs.",
+                status: "Available",
+                createdAt: Date.now() - 500000
+            },
+            {
+                title: "Operating System Concepts (Galvin) - 10th Edition",
+                category: "Book",
+                condition: "Good",
+                dailyRate: 35,
+                deposit: 350,
+                retailPrice: 1800,
+                ownerName: "Vipul Singh",
+                description: "The classic 'dinosaur book'. A few highlighted chapters on scheduling and memory management.",
+                status: "Available",
+                createdAt: Date.now() - 550000
+            },
+            {
+                title: "Database System Concepts (Korth) - 7th Edition",
+                category: "Book",
+                condition: "Like New",
+                dailyRate: 35,
+                deposit: 350,
+                retailPrice: 1650,
+                ownerName: "Shelly",
+                description: "Clean copy covering SQL, normalization and transactions. Great for DBMS semester exams.",
+                status: "Available",
+                createdAt: Date.now() - 600000
+            },
+            {
+                title: "Quantitative Aptitude (R.S. Aggarwal)",
+                category: "Book",
+                condition: "Fair",
+                dailyRate: 12,
+                deposit: 80,
+                retailPrice: 650,
+                ownerName: "Riya",
+                description: "Well-used but complete. Great for placement prep and competitive exams.",
+                status: "Available",
+                createdAt: Date.now() - 650000
+            }
+        ];
+
+        // Toast Helper (Never uses browser alert)
+        window.showToast = function(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600' : (type === 'info' ? 'bg-slate-800' : 'bg-emerald-700');
+            const iconClass = type === 'error' ? 'fa-circle-exclamation' : (type === 'info' ? 'fa-circle-info' : 'fa-circle-check');
+            
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid ${iconClass}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        };
+
+        // Initialize Firebase Auth & Firestore Listeners
+        async function initBackend() {
+            if (!firebaseConfig) {
+                // Fallback mode if run outside Firebase environment
+                itemsList = [...STARTER_ITEMS.map((item, idx) => ({ id: 'local-' + idx, ...item }))];
+                refreshAllUI();
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // RULE 3: Authenticate before executing Firestore queries
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentFirebaseUser = user;
+                    if (user) {
+                        subscribeToCollections();
+                    }
+                });
+            } catch (err) {
+                console.error("Backend initialization error:", err);
+                showToast("Running in offline preview mode.", "info");
+                itemsList = [...STARTER_ITEMS.map((item, idx) => ({ id: 'local-' + idx, ...item }))];
+                refreshAllUI();
+            }
+        }
+
+        // Subscribe to Public Collections (RULE 1 & RULE 2 compliant)
+        function subscribeToCollections() {
+            if (!currentFirebaseUser || !db) return;
+
+            const itemsCol = collection(db, 'artifacts', appId, 'public', 'data', 'items');
+            const rentalsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rentals');
+
+            let seededOnce = false;
+
+            onSnapshot(itemsCol, async (snapshot) => {
+                if (snapshot.empty && !seededOnce) {
+                    seededOnce = true;
+                    for (const starter of STARTER_ITEMS) {
+                        await addDoc(itemsCol, starter);
+                    }
+                    return;
+                }
+
+                const fetched = [];
+                snapshot.forEach((docSnap) => {
+                    fetched.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Sort newest first in JS memory (RULE 2)
+                fetched.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                itemsList = fetched;
+                refreshAllUI();
+            }, (error) => {
+                console.error("Items listener error:", error);
+            });
+
+            onSnapshot(rentalsCol, (snapshot) => {
+                const fetchedRentals = [];
+                snapshot.forEach((docSnap) => {
+                    fetchedRentals.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                fetchedRentals.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                rentalsList = fetchedRentals;
+                refreshAllUI();
+            }, (error) => {
+                console.error("Rentals listener error:", error);
+            });
+        }
+
+        // Refresh all UI components when backend data updates
+        function refreshAllUI() {
+            updateHomeMetrics();
+            renderFeaturedItems();
+            renderCatalog();
+            populateCalculatorDropdown();
+            updateUserDashboard();
+        }
+
+        // Calculate & Display Live Home Metrics
+        function updateHomeMetrics() {
+            const totalItems = itemsList.length;
+            const totalRentals = rentalsList.length;
+            const totalCatalogValue = itemsList.reduce((sum, item) => sum + (Number(item.retailPrice) || 0), 0);
+
+            document.getElementById('stat-total-items').textContent = totalItems;
+            document.getElementById('stat-total-rentals').textContent = totalRentals;
+            document.getElementById('stat-community-value').textContent = '₹' + totalCatalogValue.toLocaleString('en-IN');
+        }
+
+        // Build Card HTML for an Item
+        function createItemCardHTML(item) {
+            const isBook = item.category === 'Book';
+            const badgeColor = isBook ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-sky-50 text-sky-800 border-sky-200';
+            const icon = isBook ? 'fa-book' : 'fa-microchip';
+            const isAvailable = item.status !== 'Rented';
+
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${badgeColor}">
+                                <i class="fa-solid ${icon}"></i> ${item.category}
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isAvailable ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+                                ${isAvailable ? '● Available' : '● Currently Rented'}
+                            </span>
+                        </div>
+
+                        <h3 class="font-display font-bold text-lg text-slate-900 line-clamp-2">${escapeHTML(item.title)}</h3>
+                        <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHTML(item.description || 'Verified peer-to-peer listing ready for pickup.')}</p>
+
+                        <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                                <span class="text-slate-400 block">Owner</span>
+                                <span class="font-semibold text-slate-700">${escapeHTML(item.ownerName)}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-400 block">Condition</span>
+                                <span class="font-semibold text-slate-700">${escapeHTML(item.condition)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 pt-4 border-t border-slate-100">
+                        <div class="flex items-baseline justify-between mb-3">
+                            <div>
+                                <span class="font-display text-2xl font-extrabold text-emerald-800">₹${item.dailyRate}</span>
+                                <span class="text-xs text-slate-500">/ day</span>
+                            </div>
+                            <span class="text-xs text-slate-500">Deposit: <strong>₹${item.deposit}</strong></span>
+                        </div>
+
+                        <button onclick="openRentModal('${item.id}')" class="w-full py-2.5 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 ${isAvailable ? 'bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'}">
+                            <i class="fa-solid fa-calculator"></i>
+                            ${isAvailable ? 'Rent & Calculate' : 'Calculate / Re-Book'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderFeaturedItems() {
+            const container = document.getElementById('featured-grid');
+            if (!container) return;
+            const featured = itemsList.slice(0, 3);
+            container.innerHTML = featured.map(createItemCardHTML).join('');
+        }
+
+        window.setCategoryFilter = function(category) {
+            selectedCategory = category;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById('filter-' + category.toLowerCase());
+            if (activeBtn) {
+                activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-600');
+            }
+            renderCatalog();
+        };
+
+        window.renderCatalog = function() {
+            const grid = document.getElementById('catalog-grid');
+            if (!grid) return;
+            const queryText = (document.getElementById('catalog-search')?.value || '').toLowerCase().trim();
+
+            const filtered = itemsList.filter(item => {
+                const matchesCat = selectedCategory === 'All' || item.category === selectedCategory;
+                const matchesSearch = !queryText ||
+                    item.title.toLowerCase().includes(queryText) ||
+                    (item.ownerName && item.ownerName.toLowerCase().includes(queryText)) ||
+                    (item.description && item.description.toLowerCase().includes(queryText));
+                return matchesCat && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <p class="font-display font-bold text-slate-800 text-lg">No matching books or equipment found</p>
+                        <p class="text-sm text-slate-500 mt-1">Try clearing your search filter or list a new item!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(createItemCardHTML).join('');
+        };
+
+        // Standalone Calculator Functions
+        function populateCalculatorDropdown() {
+            const select = document.getElementById('calc-item-select');
+            if (!select) return;
+            const currentVal = select.value;
+            select.innerHTML = `<option value="custom">-- Custom Rate Simulation --</option>` +
+                itemsList.map(item => `<option value="${item.id}">${escapeHTML(item.title)} (₹${item.dailyRate}/day)</option>`).join('');
+            if ([...select.options].some(o => o.value === currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        window.syncCalculatorFromSelect = function() {
+            const select = document.getElementById('calc-item-select');
+            const rentBtn = document.getElementById('calc-direct-rent-btn');
+            const item = itemsList.find(i => i.id === select.value);
+
+            if (item) {
+                document.getElementById('calc-daily-rate').value = item.dailyRate;
+                document.getElementById('calc-deposit').value = item.deposit;
+                document.getElementById('calc-retail-price').value = item.retailPrice || (item.dailyRate * 40);
+                rentBtn.classList.remove('hidden');
+            } else {
+                rentBtn.classList.add('hidden');
+            }
+            updateStandaloneCalculator();
+        };
+
+        window.updateStandaloneCalculator = function() {
+            const days = parseInt(document.getElementById('calc-days-slider').value, 10) || 1;
+            const rate = parseFloat(document.getElementById('calc-daily-rate').value) || 0;
+            const deposit = parseFloat(document.getElementById('calc-deposit').value) || 0;
+            const retail = parseFloat(document.getElementById('calc-retail-price').value) || 0;
+
+            const rentalFee = Math.round(days * rate);
+            const grandTotal = Math.round(rentalFee + deposit);
+            const netSavings = Math.max(0, Math.round(retail - rentalFee));
+            const savingsPct = retail > 0 ? Math.min(99, Math.round((netSavings / retail) * 100)) : 0;
+
+            document.getElementById('calc-days-label').textContent = days;
+            document.getElementById('out-days').textContent = days;
+            document.getElementById('out-rate').textContent = rate;
+            document.getElementById('out-rental-fee').textContent = '₹' + rentalFee.toLocaleString('en-IN');
+            document.getElementById('out-deposit').textContent = '₹' + deposit.toLocaleString('en-IN');
+            document.getElementById('out-grand-total').textContent = '₹' + grandTotal.toLocaleString('en-IN');
+            document.getElementById('out-savings').textContent = `₹${netSavings.toLocaleString('en-IN')} Saved (${savingsPct}%)`;
+        };
+
+        window.rentFromStandaloneCalculator = function() {
+            const selectedId = document.getElementById('calc-item-select').value;
+            const days = parseInt(document.getElementById('calc-days-slider').value, 10) || 7;
+            if (selectedId && selectedId !== 'custom') {
+                openRentModal(selectedId, days);
+            }
+        };
+
+        // Add New Item to Firestore
+        window.previewListingEarnings = function() {
+            const rate = parseFloat(document.getElementById('item-rate').value) || 0;
+            document.getElementById('preview-rate-val').textContent = '₹' + rate;
+            document.getElementById('preview-monthly-earnings').textContent = '₹' + (rate * 15).toLocaleString('en-IN');
+        };
+
+        window.handleAddItem = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submit-item-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving to Cloud...`;
+
+            const newItem = {
+                title: document.getElementById('item-title').value.trim(),
+                category: document.getElementById('item-category').value,
+                condition: document.getElementById('item-condition').value,
+                dailyRate: Number(document.getElementById('item-rate').value),
+                deposit: Number(document.getElementById('item-deposit').value),
+                retailPrice: Number(document.getElementById('item-retail').value),
+                ownerName: document.getElementById('item-owner').value.trim(),
+                ownerEmail: currentMemberProfile ? currentMemberProfile.email : 'guest@shareshelf.app',
+                description: document.getElementById('item-description').value.trim(),
+                status: 'Available',
+                createdAt: Date.now()
+            };
+
+            try {
+                if (db && currentFirebaseUser) {
+                    const itemsCol = collection(db, 'artifacts', appId, 'public', 'data', 'items');
+                    await addDoc(itemsCol, newItem);
+                } else {
+                    itemsList.unshift({ id: 'local-' + Date.now(), ...newItem });
+                    refreshAllUI();
+                }
+
+                document.getElementById('list-item-form').reset();
+                previewListingEarnings();
+                showToast("Listing stored in database successfully!");
+                navigateTo('browse');
+            } catch (err) {
+                console.error("Error adding item:", err);
+                showToast("Could not save item. Please try again.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> Store Listing in Database`;
+            }
+        };
+
+        // Modal Rental Calculator & Booking Confirmation
+        window.openRentModal = function(itemId, presetDays = 7) {
+            const item = itemsList.find(i => i.id === itemId);
+            if (!item) return;
+
+            activeModalItem = item;
+            document.getElementById('modal-item-category').textContent = item.category;
+            document.getElementById('modal-item-title').textContent = item.title;
+            document.getElementById('modal-item-owner').textContent = item.ownerName;
+            document.getElementById('modal-item-condition').textContent = item.condition;
+            document.getElementById('modal-rate').textContent = item.dailyRate;
+            document.getElementById('modal-retail-ref').textContent = (item.retailPrice || item.dailyRate * 40).toLocaleString('en-IN');
+
+            const slider = document.getElementById('modal-days-slider');
+            slider.value = presetDays;
+
+            if (currentMemberProfile && currentMemberProfile.name) {
+                document.getElementById('modal-renter-name').value = currentMemberProfile.name;
+            }
+
+            recalculateModal();
+            const modal = document.getElementById('rent-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeRentModal = function() {
+            const modal = document.getElementById('rent-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeModalItem = null;
+        };
+
+        window.recalculateModal = function() {
+            if (!activeModalItem) return;
+            const days = parseInt(document.getElementById('modal-days-slider').value, 10) || 1;
+            const rate = Number(activeModalItem.dailyRate) || 0;
+            const deposit = Number(activeModalItem.deposit) || 0;
+            const retail = Number(activeModalItem.retailPrice) || (rate * 40);
+
+            const rentalFee = days * rate;
+            const grandTotal = rentalFee + deposit;
+            const savings = Math.max(0, retail - rentalFee);
+
+            document.getElementById('modal-days-display').textContent = days;
+            document.getElementById('modal-days-text').textContent = days;
+            document.getElementById('modal-rental-total').textContent = '₹' + rentalFee.toLocaleString('en-IN');
+            document.getElementById('modal-deposit-total').textContent = '₹' + deposit.toLocaleString('en-IN');
+            document.getElementById('modal-grand-total').textContent = '₹' + grandTotal.toLocaleString('en-IN');
+            document.getElementById('modal-savings-badge').textContent = '₹' + savings.toLocaleString('en-IN') + ' Saved';
+        };
+
+        window.confirmRentalBooking = async function() {
+            if (!activeModalItem) return;
+            const renterName = document.getElementById('modal-renter-name').value.trim();
+            if (!renterName) {
+                showToast("Please enter your name to log the rental.", "error");
+                return;
+            }
+
+            const days = parseInt(document.getElementById('modal-days-slider').value, 10) || 1;
+            const rate = Number(activeModalItem.dailyRate) || 0;
+            const deposit = Number(activeModalItem.deposit) || 0;
+            const retail = Number(activeModalItem.retailPrice) || (rate * 40);
+            const rentalFee = days * rate;
+            const grandTotal = rentalFee + deposit;
+            const savings = Math.max(0, retail - rentalFee);
+
+            const bookingRecord = {
+                itemId: activeModalItem.id,
+                itemTitle: activeModalItem.title,
+                category: activeModalItem.category,
+                ownerName: activeModalItem.ownerName,
+                renterName: renterName,
+                renterEmail: currentMemberProfile ? currentMemberProfile.email : 'guest@shareshelf.app',
+                days: days,
+                rentalFee: rentalFee,
+                deposit: deposit,
+                grandTotal: grandTotal,
+                savings: savings,
+                createdAt: Date.now()
+            };
+
+            const btn = document.getElementById('confirm-booking-btn');
+            btn.disabled = true;
+            btn.textContent = "Storing Booking...";
+
+            try {
+                if (db && currentFirebaseUser) {
+                    const rentalsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rentals');
+                    await addDoc(rentalsCol, bookingRecord);
+
+                    if (!activeModalItem.id.startsWith('local-')) {
+                        const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'items', activeModalItem.id);
+                        await updateDoc(itemRef, { status: 'Rented' });
+                    }
+                } else {
+                    rentalsList.unshift({ id: 'rent-' + Date.now(), ...bookingRecord });
+                    activeModalItem.status = 'Rented';
+                    refreshAllUI();
+                }
+
+                closeRentModal();
+                showToast(`Booked "${bookingRecord.itemTitle}" for ${days} days! Total: ₹${grandTotal}`);
+            } catch (err) {
+                console.error("Booking error:", err);
+                showToast("Failed to save rental booking.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Confirm & Store Rental";
+            }
+        };
+
+        // Authentication UI & Session Storage in Firestore
+        window.switchAuthTab = function(mode) {
+            authMode = mode;
+            const loginTab = document.getElementById('tab-login');
+            const signupTab = document.getElementById('tab-signup');
+            const nameGroup = document.getElementById('signup-name-group');
+            const campusGroup = document.getElementById('signup-campus-group');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            if (mode === 'signup') {
+                signupTab.classList.add('text-emerald-700', 'border-b-2', 'border-emerald-700', 'bg-white');
+                signupTab.classList.remove('text-slate-500');
+                loginTab.classList.remove('text-emerald-700', 'border-b-2', 'border-emerald-700', 'bg-white');
+                loginTab.classList.add('text-slate-500');
+                nameGroup.classList.remove('hidden');
+                campusGroup.classList.remove('hidden');
+                document.getElementById('auth-name').required = true;
+                submitBtn.textContent = "Create Account & Sign In";
+            } else {
+                loginTab.classList.add('text-emerald-700', 'border-b-2', 'border-emerald-700', 'bg-white');
+                loginTab.classList.remove('text-slate-500');
+                signupTab.classList.remove('text-emerald-700', 'border-b-2', 'border-emerald-700', 'bg-white');
+                signupTab.classList.add('text-slate-500');
+                nameGroup.classList.add('hidden');
+                campusGroup.classList.add('hidden');
+                document.getElementById('auth-name').required = false;
+                submitBtn.textContent = "Sign In to ShareShelf";
+            }
+        };
+
+        window.handleAuthSubmit = async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const rawName = document.getElementById('auth-name').value.trim();
+            const campus = document.getElementById('auth-campus').value.trim() || 'University Campus';
+            const derivedName = rawName || email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+
+            currentMemberProfile = {
+                name: derivedName,
+                email: email,
+                campus: campus,
+                loggedInAt: Date.now()
+            };
+
+            // Log user session in Firestore
+            if (db && currentFirebaseUser) {
+                try {
+                    const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'members');
+                    await addDoc(usersCol, currentMemberProfile);
+                } catch (err) {
+                    console.error("Session log error:", err);
+                }
+            }
+
+            // Pre-fill owner field on List Item form
+            const ownerInput = document.getElementById('item-owner');
+            if (ownerInput && !ownerInput.value) ownerInput.value = derivedName;
+
+            updateAuthHeaderUI();
+            updateUserDashboard();
+            showToast(`Welcome, ${derivedName}! Your session is active.`);
+        };
+
+        window.handleLogout = function() {
+            currentMemberProfile = null;
+            updateAuthHeaderUI();
+            updateUserDashboard();
+            showToast("Signed out of your member session.", "info");
+            navigateTo('home');
+        };
+
+        function updateAuthHeaderUI() {
+            const badge = document.getElementById('user-badge');
+            const authBtn = document.getElementById('auth-nav-btn');
+            const logoutBtn = document.getElementById('logout-nav-btn');
+            const mobileLabel = document.getElementById('mobile-user-label');
+
+            if (currentMemberProfile) {
+                badge.classList.remove('hidden');
+                badge.classList.add('flex');
+                document.getElementById('user-avatar').textContent = currentMemberProfile.name.charAt(0).toUpperCase();
+                document.getElementById('user-display-name').textContent = currentMemberProfile.name;
+                authBtn.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+                mobileLabel.textContent = `Signed in as ${currentMemberProfile.name}`;
+            } else {
+                badge.classList.add('hidden');
+                badge.classList.remove('flex');
+                authBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+                mobileLabel.textContent = 'Guest Session';
+            }
+        }
+
+        function updateUserDashboard() {
+            const formsBox = document.getElementById('auth-forms-container');
+            const profileBox = document.getElementById('user-profile-container');
+            if (!formsBox || !profileBox) return;
+
+            if (!currentMemberProfile) {
+                formsBox.classList.remove('hidden');
+                profileBox.classList.add('hidden');
+                return;
+            }
+
+            formsBox.classList.add('hidden');
+            profileBox.classList.remove('hidden');
+
+            document.getElementById('profile-big-avatar').textContent = currentMemberProfile.name.charAt(0).toUpperCase();
+            document.getElementById('profile-name').textContent = currentMemberProfile.name;
+            document.getElementById('profile-email').textContent = currentMemberProfile.email;
+            document.getElementById('profile-campus').textContent = currentMemberProfile.campus;
+
+            // Filter user's listings and rentals
+            const myItems = itemsList.filter(i =>
+                (i.ownerEmail && i.ownerEmail.toLowerCase() === currentMemberProfile.email.toLowerCase()) ||
+                (i.ownerName && i.ownerName.toLowerCase() === currentMemberProfile.name.toLowerCase())
+            );
+            const myRentals = rentalsList.filter(r =>
+                (r.renterEmail && r.renterEmail.toLowerCase() === currentMemberProfile.email.toLowerCase()) ||
+                (r.renterName && r.renterName.toLowerCase() === currentMemberProfile.name.toLowerCase())
+            );
+
+            const totalSpend = myRentals.reduce((sum, r) => sum + (Number(r.grandTotal) || 0), 0);
+
+            document.getElementById('user-stat-listed').textContent = myItems.length;
+            document.getElementById('user-stat-rented').textContent = myRentals.length;
+            document.getElementById('user-stat-spend').textContent = '₹' + totalSpend.toLocaleString('en-IN');
+
+            const listContainer = document.getElementById('user-rentals-list');
+            if (myRentals.length === 0) {
+                listContainer.innerHTML = `<p class="p-6 text-sm text-slate-500 text-center">No rentals booked under ${escapeHTML(currentMemberProfile.name)} yet. Visit Browse & Rent to book an item!</p>`;
+            } else {
+                listContainer.innerHTML = myRentals.map(r => `
+                    <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">${escapeHTML(r.category)} • ${r.days} Days</span>
+                            <h4 class="font-display font-bold text-slate-900">${escapeHTML(r.itemTitle)}</h4>
+                            <p class="text-xs text-slate-500">Owner: ${escapeHTML(r.ownerName)} • Deposit: ₹${r.deposit}</p>
+                        </div>
+                        <div class="sm:text-right">
+                            <p class="font-display font-extrabold text-lg text-slate-900">₹${r.grandTotal}</p>
+                            <p class="text-xs font-semibold text-emerald-700">Saved ₹${r.savings} vs retail</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Contact Form Backend Storage
+        window.handleContactSubmit = async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('contact-submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Sending...`;
+
+            const inquiry = {
+                name: document.getElementById('contact-name').value.trim(),
+                email: document.getElementById('contact-email').value.trim(),
+                subject: document.getElementById('contact-subject').value,
+                message: document.getElementById('contact-message').value.trim(),
+                createdAt: Date.now()
+            };
+
+            try {
+                if (db && currentFirebaseUser) {
+                    const contactsCol = collection(db, 'artifacts', appId, 'public', 'data', 'inquiries');
+                    await addDoc(contactsCol, inquiry);
+                }
+                document.getElementById('contact-form').reset();
+                showToast("Thank you! Your inquiry has been stored in our backend.");
+            } catch (err) {
+                console.error("Contact error:", err);
+                showToast("Could not send inquiry. Please try again.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Submit Inquiry to Backend`;
+            }
+        };
+
+        // SPA View Navigation
+        window.navigateTo = function(viewId) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+            const target = document.getElementById('view-' + viewId);
+            if (target) target.classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === viewId) {
+                    btn.classList.add('text-emerald-700', 'bg-emerald-50');
+                    btn.classList.remove('text-slate-600');
+                } else {
+                    btn.classList.remove('text-emerald-700', 'bg-emerald-50');
+                    btn.classList.add('text-slate-600');
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        window.toggleMobileMenu = function() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        };
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Start App
+        updateStandaloneCalculator();
+        initBackend();
+    </script>
+</body>
+</html><script async src="/.netlify/scripts/ar" data-netlify-deploy-id="6b056f221b74cb33b98f0c41" data-netlify-site-id="6bd6fe7b-608c-4321-8ebb-2f504225bc2d" data-agent-runner-id="6b056ee29d6b98345a910437"></script>
+<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="6bd6fe7b-608c-4321-8ebb-2f504225bc2d" data-app-host="app.netlify.com" data-account-tier="free"></script>
